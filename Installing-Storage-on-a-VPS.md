@@ -195,3 +195,127 @@ You won't want to access Storage through port 8080 all the time and being that t
 5.  Then restart Apache with `sudo service apache2 restart`
 
 6.  You should now be able to go to `https://storage.example.com/version` and see `0.41`
+
+
+Proxying Requests Through Apache
+--------------------------------
+If you install nodeStorage on a VPS or other server that uses nginx instead of Apache, this guide will help you set up nginx to proxy incoming requests for your nodeStorage installation. As with the Apache configuration above, this will allow serving nodeStorage via HTTPS. (You must separately install/configure an SSL/TLS certificate.) 
+
+The guide below uses some example values. You should substitute:
+* The port number for your nodeStorage installation. This example uses port 1229.
+* Your domain name and/or subdomain. This example uses `https://storage.example.com/`
+* Syntax of nginx commands for your OS/nginx versions. This guide assumes Ubuntu 16.04.XX LTS and nginx 1.10.X.
+* Other environment-specific parameters (_e.g._ HTTP vs. HTTPS, location of SSL/TLS certificates, _etc._,)
+
+1. Create an nginx server block for your nodeStorage installation. I use the `nano` editor on my Ubuntu VPS, so I created this file with the command:
+
+   `sudo nano /etc/nginx/sites-available/storage.example.com`
+
+2. Here's an example. Your environment may differ. 
+
+    ```
+    # Server configuration: Redirects non-HTTPS traffic to HTTPS traffic and proxies nodeStorage requests to port 1229
+
+    server {
+        listen 80;
+        listen [::]:80;
+        server_name storage.example.com;
+        return 301 https://$server_name$request_uri;
+    }
+
+    server {
+
+        # SSL configuration
+        
+        listen 443 ssl http2;
+        listen [::]:443 ssl http2;
+
+        # Use snippets folder to manage SSL/TLS Certificate paths and various parameters
+        include snippets/ssl-storage.example.com.conf;
+        include snippets/ssl-params.conf;	
+
+        root /var/www/storage.example.com;
+
+        # Add index.php to the list if you are using PHP
+        index index.php index.html index.htm index.nginx-debian.html;
+
+        server_name storage.example.com;
+
+        location = /favicon.ico {
+                log_not_found off;
+                access_log off;
+        }   
+
+        location = /robots.txt {
+                allow all;
+                log_not_found off;
+                access_log off;
+        }
+
+        location / {
+            # Disabling my usual PHP declaration by commenting line below
+            # try_files $uri $uri/ /index.php?$args;
+
+
+            # Proxy setup for nodeStorage on port 1229
+            proxy_set_header X-Forwarded-Host $host:$server_port;
+            proxy_set_header X-Forwarded-Server $host;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_pass http://localhost:1229;
+
+        }
+
+        # pass PHP scripts to FastCGI via php-fpm socket
+        
+        location ~ \.php$ {
+            include snippets/fastcgi-php.conf;
+        
+            # With php7.0-cgi alone:
+        #	fastcgi_pass 127.0.0.1:9000;
+        #	# With php7.0-fpm:
+            fastcgi_pass unix:/run/php/php7.0-fpm.sock;
+        }
+
+        # deny access to .htaccess files, if Apache's document root
+        # concurs with nginx's one
+        
+        location ~ /\.ht {
+            deny all;
+        }
+
+        location ~* \.(js|css|png|jpg|jpeg|gif|ico)$ {
+            expires max;
+            log_not_found off;
+        }
+
+        # Permits traffic to .well-known subfolder 
+        # useful for LetsEncrypt certificates and other purposes
+        # See RFC 5785 https://tools.ietf.org/html/rfc5785
+        location ~ /.well-known {
+            allow all;
+        }
+
+    }
+    ```
+
+This will proxy all requests to and from `https://storage.example.com/` to your local nodeStorage app running on port 1229. Save this file.
+
+3. Activate this server block by creating a symlink in the nginx `sites-enabled` folder. For example:
+
+   `sudo ln -s /etc/nginx/sites-available/storage.example.com /etc/nginx/sites-enabled/storage.example.com`
+
+4. Let nginx run its checks before restarting (your environment may require different syntax):
+
+   `sudo nginx -t`
+
+5. If all tests pass, restart nginx (your environment may require different syntax):
+
+   `sudo systemctl restart nginx`
+
+6. You should now be able to confirm that everything is working by visiting `https://storage.example.com/version` in your browser. The nodeStorage app should return its version number, for example:
+
+   `0.9.6`
+
+
+
+
