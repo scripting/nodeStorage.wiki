@@ -204,6 +204,7 @@ If you install nodeStorage on a VPS or other server that uses nginx instead of A
 The guide below uses some example values. You should substitute:
 * The port number for your nodeStorage installation. This example uses port 1229.
 * Your domain name and/or subdomain. This example uses `https://storage.example.com/`
+* The location of your nodeStorage installation. This example uses `/var/www/storage.example.com`
 * Syntax of nginx commands for your OS/nginx versions. This guide assumes Ubuntu 16.04.XX LTS and nginx 1.10.X.
 * Other environment-specific parameters (_e.g._ HTTP vs. HTTPS, location of SSL/TLS certificates, _etc._,)
 
