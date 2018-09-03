@@ -197,7 +197,7 @@ You won't want to access Storage through port 8080 all the time and being that t
 6.  You should now be able to go to `https://storage.example.com/version` and see `0.41`
 
 
-Proxying Requests Through Apache
+Proxying Requests Through NGINX
 --------------------------------
 If you install nodeStorage on a VPS or other server that uses nginx instead of Apache, this guide will help you set up nginx to proxy incoming requests for your nodeStorage installation. As with the Apache configuration above, this will allow serving nodeStorage via HTTPS. (You must separately install/configure an SSL/TLS certificate.) 
 
