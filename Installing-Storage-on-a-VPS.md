@@ -139,6 +139,51 @@ Running Storage directly with nodejs is not ideal as it will stop running as soo
 
 3.  If you ever want to stop Storage just run `forever stop storage.js`
 
+Keeping Storage Running With pm2
+--------------------------------
+
+If you want your nodeStorage app to continue running across system reboots, you can use [pm2](https://github.com/Unitech/pm2) instead of Forever. This provides some added benefits, including logging unhandled exceptions, bringing your app back up after unexpected machine restarts, and so on.
+
+(_Note:_ you may need to prepend `sudo` to these commands depending upon your npm setup.)
+
+1. Install PM2 globally: 
+
+    `npm install pm2 -g`
+
+2. Complete the installation:
+
+    `pm2 completion install`
+
+3. Start your nodeStorage app using PM2 (substitute the path to the storage.js file for your nodeStorage installation):
+
+    `pm2 start /var/www/storage.example.com/storage.js`
+
+4. You should see your app running. (Use `pm2 list` to check anytime.)
+
+![image: pm2 output](https://i.imgur.com/0saLaeo.png)
+
+5. Set up the pm2 startup hook by running this command:
+
+    `pm2 startup`
+
+Review the output, which will show you what command you will need to execute on your system to install the startup hook. 
+
+    ```
+    $ [PM2] You have to run this command as root. Execute the following command:
+    $ sudo su -c "env PATH=$PATH:/home/unitech/.nvm/versions/node/v4.3/bin pm2 startup <distribution> -u <user> --hp <home-path>
+    ```
+_Note: Do not run the command above. Instead, run the command you see on your system after executing the `pm2 startup` command._
+
+6. The startup hook will autoload the process list you create. To create yours, use:
+
+    `pm2 save`
+
+pm2 is quite a robust system with lots of flexibility. Check out [the docs](https://pm2.io/doc/en/runtime/overview/) to see what else you can do. Some of the basic maintenance tasks include:
+
+* Keeping pm2 updated: `npm install pm2 -g && pm2 update`
+* [Managing logs](https://pm2.io/doc/en/runtime/guide/log-management/)
+* [Managing your app(s) and setting up monitoring](https://pm2.io/doc/en/runtime/guide/process-management/)
+
 Proxying Requests Through Apache
 --------------------------------
 
